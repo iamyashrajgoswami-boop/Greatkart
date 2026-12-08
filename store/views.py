@@ -102,3 +102,7 @@ def search(request):
         'keyword': keyword,
     }
     return render(request, 'store/store.html', context)
+
+
+def help_support(request):
+    return render(request, 'help_support.html')

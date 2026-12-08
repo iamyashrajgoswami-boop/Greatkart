@@ -2,24 +2,90 @@
 {% load static %}
 
 {% block content %}
+<style>
+    .gk-print-only {
+        display: none;
+    }
+    .gk-status-pill {
+        display: inline-block;
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid #86efac;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        font-weight: bold;
+    }
+    .gk-policy-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin-top: 24px;
+        font-size: 10.5pt;
+        color: #334155;
+    }
+    @media print {
+        .no-print, header, nav, .section-header, footer, .gk-pro-footer, .btn {
+            display: none !important;
+        }
+        .gk-print-only {
+            display: block !important;
+        }
+        body {
+            background: #ffffff !important;
+        }
+        .container {
+            margin: 0.5in !important;
+            max-width: 100% !important;
+        }
+    }
+</style>
+
 <div class="container" style="margin: 1in 1in 1in 1.25in; font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5;">
     
+    <!-- GreatKart Header & Logo -->
+    <div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
+        <div>
+            <div style="font-size: 20pt; font-weight: bold; color: #1d4ed8; letter-spacing: -0.01em;">
+                <i class="fas fa-shopping-bag mr-2"></i>GreatKart
+            </div>
+            <div style="font-size: 10.5pt; color: #475569;">
+                Official Order Invoice &bull; Kanpur, Uttar Pradesh, India &bull; support@greatkart.in
+            </div>
+        </div>
+        <div class="text-md-right mt-2 mt-md-0">
+            <span class="gk-status-pill">Status: {{ order.status|default:"Confirmed & Processing" }}</span>
+            <div style="font-size: 10.5pt; color: #475569; margin-top: 4px;">
+                Est. Delivery: 3–7 Business Days
+            </div>
+        </div>
+    </div>
+
     <h2 style="font-weight: bold; font-size: 14pt; text-align: left; text-transform: uppercase;">Payment Successful - Thank You!</h2>
+    <p class="no-print" style="font-size: 11pt; color: #334155;">
+        Order confirmation and PDF invoice details have been sent to your email{% if email or order.email %} (<b>{{ email|default:order.email }}</b>){% endif %}. You can check live order status anytime using your Order ID.
+    </p>
     <hr>
     
     <div class="row">
         <div class="col-md-12">
             <h5 style="font-weight: bold; font-size: 12pt;">Order Summary</h5>
-            <p><b>Order Number:</b> {{ order_number }}</p>
-            <p><b>Transaction ID:</b> {{ transID }}</p>
+            <p><b>Order Number:</b> {{ order_number|default:order.order_number }}</p>
+            <p><b>Transaction ID:</b> {{ transID|default:payment_id }}</p>
+            {% if payment_method %}<p><b>Payment Mode:</b> {{ payment_method }}</p>{% endif %}
+            {% if order_datetime %}<p><b>Date &amp; Time:</b> {{ order_datetime }}</p>{% endif %}
+            <p><b>Order Status:</b> {{ order.status|default:"Confirmed & Processing (Order Placed)" }}</p>
             <br>
 
             <h5 style="font-weight: bold; font-size: 12pt;">Billing Address</h5>
             <p>
-                {{ order.full_name }}<br>
+                <b>Customer Name:</b> {{ order.full_name|default:customer_name }}<br>
                 {{ order.address_line_1 }} {{ order.address_line_2 }}<br>
                 {{ order.city }}, {{ order.state }}<br>
                 {{ order.country }}
+                {% if order.phone or phone %}<br><b>Phone:</b> {{ order.phone|default:phone }}{% endif %}
+                {% if order.email or email %}<br><b>Email:</b> {{ order.email|default:email }}{% endif %}
             </p>
             <br>
 
@@ -40,17 +106,32 @@
                         <td>₹{{ item.product_price }}</td>
                     </tr>
                     {% endfor %}
+                    {% if not ordered_products and cart_items %}
+                    {% for item in cart_items %}
+                    <tr>
+                        <td>{{ item.product.product_name }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>₹{{ item.product.price }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% endif %}
                 </tbody>
             </table>
             
             <div class="text-right" style="margin-top: 20px;">
-                <p><b>Subtotal:</b> ₹{{ subtotal }}</p>
-                <p><b>Tax:</b> ₹{{ order.tax }}</p>
-                <p style="font-size: 14pt; font-weight: bold;">GRAND TOTAL: ₹{{ order.order_total }}</p>
+                <p><b>Subtotal:</b> ₹{{ subtotal|default:total }}</p>
+                <p><b>Tax:</b> ₹{{ order.tax|default:tax }}</p>
+                <p style="font-size: 14pt; font-weight: bold;">GRAND TOTAL: ₹{{ order.order_total|default:grand_total }}</p>
             </div>
 
-            <div class="text-center" style="margin-top: 50px;">
-                <button onclick="window.print()" class="btn btn-dark">Print Invoice</button>
+            <!-- Return & Refund Policy -->
+            <div class="gk-policy-box">
+                <b>Return &amp; Refund Policy:</b> Eligible items can be returned or exchanged within 7 days of delivery if unused, unwashed, and in original packaging with tags. Refunds (where applicable) are processed within 5–7 business days.
+            </div>
+
+            <div class="text-center no-print" style="margin-top: 50px;">
+                <button type="button" onclick="window.print()" class="btn btn-dark">Print Invoice</button>
+                <a href="{% url 'track_order' %}?order_number={{ order_number|default:order.order_number }}" class="btn btn-primary">Track Order Status</a>
                 <a href="{% url 'store' %}" class="btn btn-outline-primary">Continue Shopping</a>
             </div>
         </div>
