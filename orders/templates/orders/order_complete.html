@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container" style="margin: 1in 1in 1in 1.25in; font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5;">
+    
+    <h2 style="font-weight: bold; font-size: 14pt; text-align: left; text-transform: uppercase;">Payment Successful - Thank You!</h2>
+    <hr>
+    
+    <div class="row">
+        <div class="col-md-12">
+            <h5 style="font-weight: bold; font-size: 12pt;">Order Summary</h5>
+            <p><b>Order Number:</b> {{ order_number }}</p>
+            <p><b>Transaction ID:</b> {{ transID }}</p>
+            <br>
+
+            <h5 style="font-weight: bold; font-size: 12pt;">Billing Address</h5>
+            <p>
+                {{ order.full_name }}<br>
+                {{ order.address_line_1 }} {{ order.address_line_2 }}<br>
+                {{ order.city }}, {{ order.state }}<br>
+                {{ order.country }}
+            </p>
+            <br>
+
+            <h5 style="font-weight: bold; font-size: 12pt;">Purchased Items</h5>
+            <table class="table table-bordered" style="font-size: 12pt;">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Price</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in ordered_products %}
+                    <tr>
+                        <td>{{ item.product.product_name }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>₹{{ item.product_price }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            
+            <div class="text-right" style="margin-top: 20px;">
+                <p><b>Subtotal:</b> ₹{{ subtotal }}</p>
+                <p><b>Tax:</b> ₹{{ order.tax }}</p>
+                <p style="font-size: 14pt; font-weight: bold;">GRAND TOTAL: ₹{{ order.order_total }}</p>
+            </div>
+
+            <div class="text-center" style="margin-top: 50px;">
+                <button onclick="window.print()" class="btn btn-dark">Print Invoice</button>
+                <a href="{% url 'store' %}" class="btn btn-outline-primary">Continue Shopping</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
