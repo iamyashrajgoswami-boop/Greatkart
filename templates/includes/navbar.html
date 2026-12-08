@@ -1,4 +1,19 @@
 {% load static %}
+<style>
+@media (max-width: 767.98px) {
+	.gk-cart-col {
+		width: 100% !important;
+		max-width: 100% !important;
+		flex: 0 0 100% !important;
+	}
+	.gk-cart-col .widgets-wrap {
+		display: flex !important;
+		justify-content: flex-end !important;
+		float: none !important;
+		width: 100%;
+	}
+}
+</style>
 <header class="section-header">
 
 <section class="header-main border-bottom">
@@ -39,7 +54,7 @@
 			</div>
 		</form> <!-- search-wrap .end// -->
 	</div> <!-- col.// -->
-	<div class="col-lg-2 col-md-4 col-6 mt-2 mt-lg-0">
+	<div class="col-lg-2 col-md-4 col-6 mt-2 mt-lg-0 gk-cart-col">
 		<div class="widgets-wrap float-right">
 			<div class="widget-header mr-3">
 				<a href="{% url 'cart' %}" class="icon icon-sm rounded-circle border"><i class="fa fa-shopping-cart"></i></a>
