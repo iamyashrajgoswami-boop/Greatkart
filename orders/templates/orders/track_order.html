@@ -91,13 +91,40 @@
         font-size: 13.5px;
     }
     .gk-table th, .gk-table td {
-        border-bottom: 1px solid #e2e8f0;
-        padding: 9px 8px;
+        border: 1px solid #e2e8f0;
+        padding: 9px 10px;
         text-align: left;
     }
     .gk-table th {
         background: #f8fafc;
         color: #334155;
+    }
+    .gk-totals {
+        max-width: 300px;
+        margin-left: auto;
+        margin-top: 14px;
+        font-size: 14px;
+    }
+    .gk-totals div {
+        display: flex;
+        justify-content: space-between;
+        padding: 4px 0;
+    }
+    .gk-totals .gk-grand {
+        border-top: 2px solid #0f172a;
+        margin-top: 6px;
+        padding-top: 8px;
+        font-weight: bold;
+        font-size: 15px;
+        color: #1d4ed8;
+    }
+    .gk-policy {
+        margin-top: 16px;
+        padding-top: 12px;
+        border-top: 1px solid #e2e8f0;
+        font-size: 12.5px;
+        color: #64748b;
+        line-height: 1.5;
     }
     @media (max-width: 640px) {
         .gk-steps, .gk-grid-2 {
@@ -159,15 +186,17 @@
     <div class="gk-box">
         <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px;">
             <div>
-                <div style="font-size: 1.35rem; font-weight: 800; color: #1d4ed8;">GreatKart Invoice</div>
-                <div style="font-size: 13px; color: #64748b;">Order ID: <strong>{{ order.order_number|default:order.id }}</strong></div>
+                <div style="font-size: 1.45rem; font-weight: 800; color: #1d4ed8;">GreatKart Invoice</div>
+                <div style="font-size: 13px; color: #64748b;">Official Order Receipt &bull; Kanpur, Uttar Pradesh &bull; support@greatkart.in</div>
+                <div style="font-size: 13px; color: #64748b; margin-top: 4px;">Order ID: <strong>{{ order.order_number|default:order.id }}</strong></div>
                 {% if order.created_at %}
                 <div style="font-size: 12.5px; color: #64748b;">Placed on: {{ order.created_at }}</div>
                 {% endif %}
             </div>
             <div style="text-align: right; font-size: 13.5px;">
                 <div><strong>Status:</strong> <span style="color: #15803d; font-weight: bold;">{{ order.status|default:"New" }}</span></div>
-                <div><strong>Grand Total:</strong> &#8377;{{ order.order_total }}</div>
+                <div style="font-size: 12.5px; color: #64748b;">Est. Delivery: 3–7 Business Days</div>
+                <div style="margin-top: 4px;"><strong>Grand Total:</strong> &#8377;{{ order.order_total }}</div>
             </div>
         </div>
 
@@ -192,6 +221,7 @@
                 {% endif %}
                 {% if order.payment %}
                 <div><strong>Payment:</strong> {{ order.payment.payment_method }} ({{ order.payment.status }})</div>
+                {% if order.payment.payment_id %}<div><strong>Transaction ID:</strong> {{ order.payment.payment_id }}</div>{% endif %}
                 {% endif %}
                 <div><strong>Tax:</strong> &#8377;{{ order.tax }} | <strong>Total Paid:</strong> &#8377;{{ order.order_total }}</div>
             </div>
@@ -218,7 +248,23 @@
                 {% endfor %}
             </tbody>
         </table>
+        {% else %}
+        <div class="gk-card-soft" style="margin-top: 14px; font-size: 13px; color: #64748b;">
+            Itemized product rows were not recorded for this earlier order; summary totals are shown below.
+        </div>
         {% endif %}
+
+        <div class="gk-totals">
+            {% if subtotal is not None %}
+            <div><span>Subtotal:</span><span>&#8377;{{ subtotal }}</span></div>
+            {% endif %}
+            <div><span>Tax:</span><span>&#8377;{{ order.tax }}</span></div>
+            <div class="gk-grand"><span>Grand Total:</span><span>&#8377;{{ order.order_total }}</span></div>
+        </div>
+
+        <div class="gk-policy">
+            <strong>Return &amp; Refund Policy:</strong> Eligible items can be returned or exchanged within 7 days of delivery if unused, unwashed, and in original packaging with tags. Refunds (where applicable) are processed within 5–7 business days.
+        </div>
 
         <div class="no-print" style="margin-top: 16px;">
             <button type="button" onclick="window.print()" class="gk-btn">Download Bill (PDF)</button>

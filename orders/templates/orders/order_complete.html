@@ -72,7 +72,7 @@
         <div class="col-md-12">
             <h5 style="font-weight: bold; font-size: 12pt;">Order Summary</h5>
             <p><b>Order Number:</b> {{ order_number|default:order.order_number }}</p>
-            <p><b>Transaction ID:</b> {{ transID|default:payment_id }}</p>
+            <p><b>Transaction ID:</b> {{ transID|default:payment_id|default:"Demo / Test Order" }}</p>
             {% if payment_method %}<p><b>Payment Mode:</b> {{ payment_method }}</p>{% endif %}
             {% if order_datetime %}<p><b>Date &amp; Time:</b> {{ order_datetime }}</p>{% endif %}
             <p><b>Order Status:</b> {{ order.status|default:"Confirmed & Processing (Order Placed)" }}</p>
@@ -81,11 +81,11 @@
             <h5 style="font-weight: bold; font-size: 12pt;">Billing Address</h5>
             <p>
                 <b>Customer Name:</b> {{ order.full_name|default:customer_name }}<br>
-                {{ order.address_line_1 }} {{ order.address_line_2 }}<br>
-                {{ order.city }}, {{ order.state }}<br>
-                {{ order.country }}
-                {% if order.phone or phone %}<br><b>Phone:</b> {{ order.phone|default:phone }}{% endif %}
-                {% if order.email or email %}<br><b>Email:</b> {{ order.email|default:email }}{% endif %}
+                {% if order.address_line_1 or order.address_line_2 %}{{ order.address_line_1 }} {{ order.address_line_2 }}<br>{% endif %}
+                {% if order.city or order.state %}{{ order.city }}{% if order.city and order.state %}, {% endif %}{{ order.state }}<br>{% endif %}
+                {% if order.country %}{{ order.country }}<br>{% endif %}
+                {% if order.phone or phone %}<b>Phone:</b> {{ order.phone|default:phone }}<br>{% endif %}
+                {% if order.email or email %}<b>Email:</b> {{ order.email|default:email }}{% endif %}
             </p>
             <br>
 
