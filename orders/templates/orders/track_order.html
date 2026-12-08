@@ -136,9 +136,9 @@
             {% for m_order in matching_orders %}
             <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 8px; font-size: 13.5px;">
                 <div>
-                    <strong>#{{ m_order.order_number }}</strong> — {{ m_order.status|default:"New" }} (&#8377;{{ m_order.order_total }})
+                    <strong>#{{ m_order.order_number|default:m_order.id }}</strong> — {{ m_order.status|default:"New" }} (&#8377;{{ m_order.order_total }})
                 </div>
-                <a href="?order_number={{ m_order.order_number }}&amp;email={{ email }}" class="gk-btn" style="padding: 6px 12px; font-size: 12.5px;">View Invoice</a>
+                <a href="?order_number={{ m_order.order_number }}&amp;order_id={{ m_order.id }}&amp;email={{ email }}" class="gk-btn" style="padding: 6px 12px; font-size: 12.5px;">View Invoice</a>
             </div>
             {% endfor %}
         </div>
@@ -148,7 +148,7 @@
         <div style="margin-top: 16px; font-size: 13px; color: #475569;">
             <strong>Recent Orders in This Browser:</strong>
             {% for r_order in recent_orders %}
-                <a href="?order_number={{ r_order.order_number }}" style="margin-left: 8px; color: #1d4ed8; font-weight: bold;">#{{ r_order.order_number }}</a>
+                <a href="?order_number={{ r_order.order_number }}&amp;order_id={{ r_order.id }}" style="margin-left: 8px; color: #1d4ed8; font-weight: bold;">#{{ r_order.order_number|default:r_order.id }}</a>
             {% endfor %}
         </div>
         {% endif %}
@@ -160,7 +160,7 @@
         <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px;">
             <div>
                 <div style="font-size: 1.35rem; font-weight: 800; color: #1d4ed8;">GreatKart Invoice</div>
-                <div style="font-size: 13px; color: #64748b;">Order ID: <strong>{{ order.order_number }}</strong></div>
+                <div style="font-size: 13px; color: #64748b;">Order ID: <strong>{{ order.order_number|default:order.id }}</strong></div>
                 {% if order.created_at %}
                 <div style="font-size: 12.5px; color: #64748b;">Placed on: {{ order.created_at }}</div>
                 {% endif %}
@@ -181,14 +181,14 @@
         <div class="gk-grid-2">
             <div class="gk-card-soft">
                 <div style="font-weight: 700; margin-bottom: 4px; color: #0f172a;">Customer &amp; Contact</div>
-                <div><strong>Name:</strong> {{ order.full_name }}</div>
+                <div><strong>Name:</strong> {{ order.full_name|default:order.first_name }}</div>
                 <div><strong>Email:</strong> {{ order.email }}</div>
                 <div><strong>Phone:</strong> {{ order.phone }}</div>
             </div>
             <div class="gk-card-soft">
                 <div style="font-weight: 700; margin-bottom: 4px; color: #0f172a;">Delivery &amp; Payment Info</div>
                 {% if order.address_line_1 or order.city %}
-                <div><strong>Address:</strong> {{ order.full_address }}</div>
+                <div><strong>Address:</strong> {{ order.full_address|default:order.address_line_1 }}</div>
                 {% endif %}
                 {% if order.payment %}
                 <div><strong>Payment:</strong> {{ order.payment.payment_method }} ({{ order.payment.status }})</div>

@@ -23,15 +23,21 @@
                 <p class="card-text">Razorpay Online Payment</p>
             </div>
         </div>
-    </aside> <!-- col-lg-8 .// -->
+    </aside>
     
     <aside class="col-lg-4">
         <div class="card">
             <div class="card-body">
                 <dl class="dlist-align">
                   <dt>Total price:</dt>
-                  <dd class="text-right">₹{{ grand_total }}</dd>
+                  <dd class="text-right">₹{{ total|default:grand_total }}</dd>
                 </dl>
+                {% if tax %}
+                <dl class="dlist-align">
+                  <dt>Tax:</dt>
+                  <dd class="text-right">₹{{ tax }}</dd>
+                </dl>
+                {% endif %}
                 <dl class="dlist-align">
                   <dt>Grand Total:</dt>
                   <dd class="text-right text-dark b"><strong>₹{{ grand_total }}</strong></dd>
@@ -41,43 +47,49 @@
                     <img src="{% static 'images/misc/payments.png' %}" height="26">
                 </p>
                 
-                <!-- Razorpay Payment Button -->
-                <button id="rzp-button1" class="btn btn-primary btn-block">Pay with Razorpay</button>
-            </div> <!-- card-body.// -->
-        </div> <!-- card.// -->
-    </aside> <!-- col-lg-4 .// -->
+                <button id="rzp-button1" class="btn btn-primary btn-block w-100">Pay with Razorpay</button>
+            </div>
+        </div>
+    </aside>
 
-</div> <!-- row.// -->
+</div>
 
-</div> <!-- container.// -->
+</div>
 </section>
 
-<!-- Razorpay Checkout Script -->
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
 var options = {
     "key": "{{ razorpay_key_id }}", 
-    "amount": "{{ razorpay_amount }}", 
+    "amount": {{ razorpay_amount|default:0 }}, 
     "currency": "INR",
     "name": "GreatKart Store",
     "description": "Test Transaction",
     "order_id": "{{ razorpay_order_id }}", 
     "handler": function (response){
-        window.location.href = "{% url 'order_complete' %}?payment_id=" + response.razorpay_payment_id + "&order_id=" + response.razorpay_order_id;
+        window.location.href = "{% url 'order_complete' %}?payment_id=" + encodeURIComponent(response.razorpay_payment_id) + "&order_id=" + encodeURIComponent(response.razorpay_order_id);
     },
     "prefill": {
-        "name": "{{ first_name }}",
-        "email": "{{ email }}",
-        "contact": "{{ phone }}"
+        "name": "{{ first_name|escapejs }}",
+        "email": "{{ email|escapejs }}",
+        "contact": "{{ phone|escapejs }}"
     },
     "theme": {
         "color": "#3399cc"
+    },
+    "modal": {
+        "ondismiss": function() {
+            console.log("Razorpay checkout closed");
+        }
     }
 };
 var rzp1 = new Razorpay(options);
+rzp1.on('payment.failed', function (response){
+    alert("Payment failed: " + (response.error && response.error.description ? response.error.description : "Please try again."));
+});
 document.getElementById('rzp-button1').onclick = function(e){
     rzp1.open();
     e.preventDefault();
-}
+};
 </script>
 {% endblock %}

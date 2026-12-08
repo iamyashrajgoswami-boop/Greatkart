@@ -24,8 +24,6 @@ from django.core.mail import send_mail, get_connection, EmailMessage
 from django.core.exceptions import ObjectDoesNotExist
 from .invoice_pdf import build_invoice_pdf
 
-# Create your views here.
-
 
 def _get_active_cart_items(request):
     try:
@@ -48,7 +46,6 @@ def _send_email_with_pdf_fallback(sender_email, app_password, recipient_email, s
     if pdf_bytes and pdf_filename:
         msg.add_attachment(pdf_bytes, maintype="application", subtype="pdf", filename=pdf_filename)
 
-    # Attempt 1: STARTTLS on port 587 with fresh SSL context
     try:
         with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
             server.ehlo()
@@ -58,7 +55,6 @@ def _send_email_with_pdf_fallback(sender_email, app_password, recipient_email, s
             server.send_message(msg)
         return True, "Sent via TLS (587)"
     except Exception as tls_err:
-        # Attempt 2: Direct SSL on port 465 with fresh SSL context
         try:
             with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20, context=ssl_ctx) as server:
                 server.ehlo()
@@ -66,7 +62,6 @@ def _send_email_with_pdf_fallback(sender_email, app_password, recipient_email, s
                 server.send_message(msg)
             return True, "Sent via SSL (465)"
         except Exception as ssl_err:
-            # Attempt 3: Django EmailMessage fallback with configured connection
             try:
                 connection = get_connection(
                     backend=getattr(settings, 'EMAIL_BACKEND', 'django.core.mail.backends.smtp.EmailBackend'),
@@ -107,7 +102,6 @@ def _send_email_via_apis_and_smtp(
     brevo_sender_name = (getattr(settings, "BREVO_SENDER_NAME", "") or "GreatKart").strip()
     errors = []
 
-    # 1. Primary: Brevo Transactional Email API v3 with PDF attachment (bypasses SMTP port blocks)
     if brevo_key and brevo_sender and recipient_email:
         try:
             payload = {
@@ -164,7 +158,6 @@ def _send_email_via_apis_and_smtp(
     mailjet_secret = (getattr(settings, "MAILJET_API_SECRET", "") or "").strip()
     mailjet_from = (getattr(settings, "MAILJET_FROM_EMAIL", "") or sender_email or "yr676742@gmail.com").strip()
 
-    # 2. Secondary API: Mailjet Send API v3.1 with PDF attachment
     if mailjet_key and mailjet_secret and mailjet_from and recipient_email:
         try:
             message_obj = {
@@ -215,7 +208,6 @@ def _send_email_via_apis_and_smtp(
     resend_key = (getattr(settings, "RESEND_API_KEY", "") or "").strip()
     resend_from = (getattr(settings, "RESEND_FROM_EMAIL", "") or "onboarding@resend.dev").strip()
 
-    # 3. Third API: Resend HTTPS API with PDF attachment
     if resend_key and recipient_email:
         try:
             payload = {
@@ -251,7 +243,6 @@ def _send_email_via_apis_and_smtp(
             print("[EMAIL API] Resend failed:", resend_err)
             errors.append(f"Resend: {resend_err}")
 
-    # 4. Fallback: Existing SMTP helper
     ok, info = _send_email_with_pdf_fallback(
         sender_email=sender_email,
         app_password=app_password,
@@ -294,7 +285,6 @@ def _send_order_sms_if_configured(phone, order_number, grand_total):
 
     message_text = f"GreatKart: Order #{order_number} confirmed (Rs.{grand_total}). Track status on GreatKart."
 
-    # 1. Primary: TextBee Android Gateway via SDK or REST API
     if textbee_key:
         try:
             from textbee import Textbee
@@ -346,7 +336,6 @@ def _send_order_sms_if_configured(phone, order_number, grand_total):
             except Exception as http_err:
                 print("[SMS DEBUG] TextBee HTTP SMS send failed:", http_err)
 
-    # 2. Fallback: Fast2SMS if SMS_API_KEY is configured
     if fallback_sms_key and len(ten_digit_phone) == 10:
         try:
             payload = urllib.parse.urlencode({
@@ -401,11 +390,26 @@ def payments(request):
     return render(request, 'orders/payments.html')
 
 
+def _set_optional_order_fields(order_instance, post_data):
+    field_map = {
+        'address_line_1': post_data.get('address_line_1', '').strip(),
+        'address_line_2': post_data.get('address_line_2', '').strip(),
+        'city': post_data.get('city', '').strip(),
+        'state': post_data.get('state', '').strip(),
+        'country': post_data.get('country', '').strip(),
+        'order_note': post_data.get('order_note', '').strip(),
+    }
+    model_fields = {f.name for f in order_instance._meta.fields}
+    for attr, val in field_map.items():
+        if attr in model_fields:
+            setattr(order_instance, attr, val)
+
+
 def place_order(request):
     current_user = request.user if request.user.is_authenticated else None
 
     try:
-        cart_items = _get_active_cart_items(request)
+        cart_items = list(_get_active_cart_items(request))
     except ObjectDoesNotExist:
         cart_items = []
 
@@ -436,9 +440,9 @@ def place_order(request):
         data.order_total = grand_total
         data.tax = tax
         data.ip = request.META.get('REMOTE_ADDR')
+        _set_optional_order_fields(data, request.POST)
         data.save()
 
-        # Generate order_number if not already generated by model save()
         if not getattr(data, 'order_number', None):
             yr = int(datetime.date.today().strftime('%Y'))
             dt = int(datetime.date.today().strftime('%d'))
@@ -449,6 +453,7 @@ def place_order(request):
             data.save()
 
         request.session['order_number'] = data.order_number
+        request.session['order_id'] = data.id
         request.session['billing_email'] = email
         full_name = f"{first_name} {last_name}".strip() or 'User'
     else:
@@ -576,17 +581,27 @@ def order_complete(request):
     customer_name = 'Customer'
     phone = ''
     order_number = (request.session.get('order_number') or '').strip()
+    order_id = request.session.get('order_id')
     order_obj = None
 
     if order_number:
         try:
             order_obj = Order.objects.filter(order_number=order_number).order_by('-id').first()
-            if order_obj:
-                to_email = (order_obj.email or '').strip()
-                customer_name = f"{order_obj.first_name} {order_obj.last_name}".strip() or 'Customer'
-                phone = (order_obj.phone or '').strip()
         except Exception as e:
-            print("Error fetching Order in order_complete:", e)
+            print("Error fetching Order by order_number in order_complete:", e)
+
+    if not order_obj and order_id:
+        try:
+            order_obj = Order.objects.filter(id=order_id).first()
+            if order_obj and order_obj.order_number:
+                order_number = order_obj.order_number
+        except Exception as e:
+            print("Error fetching Order by order_id in order_complete:", e)
+
+    if order_obj:
+        to_email = (order_obj.email or '').strip()
+        customer_name = f"{order_obj.first_name} {order_obj.last_name}".strip() or 'Customer'
+        phone = (order_obj.phone or '').strip()
 
     if not to_email:
         to_email = (request.session.get('billing_email') or '').strip()
@@ -605,12 +620,20 @@ def order_complete(request):
         tax = order_obj.tax
         total = round(float(grand_total) - float(tax), 2)
 
+    ordered_products = list(OrderProduct.objects.filter(order=order_obj)) if order_obj else []
+
     items_for_bill = []
     items_text_lines = []
-    for item in cart_items:
-        line_amt = round(float(item.product.price) * int(item.quantity), 2)
-        items_for_bill.append((item.product.product_name, item.quantity, item.product.price, line_amt))
-        items_text_lines.append(f"- {item.product.product_name} x {item.quantity} = Rs. {line_amt}")
+    if ordered_products:
+        for item in ordered_products:
+            line_amt = round(float(item.product_price) * int(item.quantity), 2)
+            items_for_bill.append((item.product.product_name, item.quantity, item.product_price, line_amt))
+            items_text_lines.append(f"- {item.product.product_name} x {item.quantity} = Rs. {line_amt}")
+    else:
+        for item in cart_items:
+            line_amt = round(float(item.product.price) * int(item.quantity), 2)
+            items_for_bill.append((item.product.product_name, item.quantity, item.product.price, line_amt))
+            items_text_lines.append(f"- {item.product.product_name} x {item.quantity} = Rs. {line_amt}")
 
     items_summary_text = "\n".join(items_text_lines) if items_text_lines else "- Order Items (See Invoice PDF)"
 
@@ -659,11 +682,14 @@ def order_complete(request):
         'phone': phone,
         'order_number': order_number,
         'payment_id': payment_id,
+        'transID': payment_id,
         'razorpay_order_id': razorpay_order_id,
         'payment_method': payment_method,
         'order_datetime': order_datetime,
         'cart_items': cart_items,
+        'ordered_products': ordered_products,
         'total': total,
+        'subtotal': total,
         'tax': tax,
         'grand_total': grand_total,
     }
@@ -687,7 +713,7 @@ def _auto_advance_order_status(order_obj):
 
     elapsed_seconds = (now - created_at).total_seconds()
 
-    five_hours = 5 * 3600  # 18000 seconds
+    five_hours = 5 * 3600
     if elapsed_seconds >= five_hours + 120:
         new_status = 'Delivered'
     elif elapsed_seconds >= five_hours + 60:
@@ -719,6 +745,7 @@ def track_order(request):
     error_msg = ''
 
     order_number = (request.GET.get('order_number') or request.POST.get('order_number') or '').strip()
+    order_id = (request.GET.get('order_id') or request.POST.get('order_id') or '').strip()
     email = (request.GET.get('email') or request.POST.get('email') or '').strip()
 
     if order_number and email:
@@ -731,6 +758,11 @@ def track_order(request):
         order_obj = Order.objects.filter(order_number__iexact=order_number).first()
         if not order_obj:
             error_msg = 'No order found with this Order ID. Please check and try again.'
+    elif order_id and order_id.isdigit():
+        searched = True
+        order_obj = Order.objects.filter(id=int(order_id)).first()
+        if not order_obj:
+            error_msg = 'No order found for this invoice ID. Please check and try again.'
     elif email:
         searched = True
         orders_qs = Order.objects.filter(email__iexact=email).order_by('-id')
@@ -747,6 +779,8 @@ def track_order(request):
     if order_obj:
         _auto_advance_order_status(order_obj)
         order_items = OrderProduct.objects.filter(order=order_obj)
+        if not order_number and order_obj.order_number:
+            order_number = order_obj.order_number
 
     if matching_orders:
         for m_ord in matching_orders:

@@ -59,8 +59,10 @@
 						</div>
 					</div>
 					<div class="form-row">
-						<label>Order Note</label>
-						<textarea name="order_note" rows="2" class="form-control"></textarea>
+						<div class="col-12 form-group mb-0">
+							<label>Order Note</label>
+							<textarea name="order_note" rows="2" class="form-control"></textarea>
+						</div>
 					</div>
 			</div>
 		</div> <!-- card.// -->
@@ -125,7 +127,7 @@
 				</dl>
 				<hr>
 				<p class="text-center mb-3">
-					<img src="{% static './images/misc/payments.png' %}" height="26">
+					<img src="{% static 'images/misc/payments.png' %}" height="26">
 				</p>
 				<button type="submit" name="submit" class="btn btn-primary btn-block">Place Order</button>
 				<a href="{% url 'store' %}" class="btn btn-light btn-block">Continue Shopping</a>

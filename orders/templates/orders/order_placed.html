@@ -219,11 +219,10 @@
 </head>
 <body>
 
-    <!-- Django Messages Alert (Jo phone number ke sath pop-up / alert dega) -->
     {% if messages %}
         {% for message in messages %}
             <script>
-                alert("{{ message }}");
+                alert("{{ message|escapejs }}");
             </script>
         {% endfor %}
     {% endif %}
@@ -252,7 +251,11 @@
                 <div class="text-right" style="font-size: 13.5px;">
                     <div><strong>INVOICE</strong></div>
                     <div><strong>Order ID:</strong> {{ order_number }}</div>
-                    {% if payment_id %}<div><strong>Payment ID:</strong> {{ payment_id }}</div>{% endif %}
+                    {% if payment_id %}
+                        <div><strong>Payment ID:</strong> {{ payment_id }}</div>
+                    {% elif razorpay_order_id %}
+                        <div><strong>Razorpay Order ID:</strong> {{ razorpay_order_id }}</div>
+                    {% endif %}
                     <div><strong>Date &amp; Time:</strong> {{ order_datetime }}</div>
                     <div><strong>Payment Mode:</strong> {{ payment_method }}</div>
                 </div>
@@ -279,7 +282,28 @@
                 <div class="gk-status-step">4. Delivered</div>
             </div>
 
-            {% if cart_items %}
+            {% if ordered_products %}
+            <table class="gk-table">
+                <thead>
+                    <tr>
+                        <th>Product / Item</th>
+                        <th class="text-center">Qty</th>
+                        <th class="text-right">Price</th>
+                        <th class="text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in ordered_products %}
+                    <tr>
+                        <td>{{ item.product.product_name }}</td>
+                        <td class="text-center">{{ item.quantity }}</td>
+                        <td class="text-right">&#8377;{{ item.product_price }}</td>
+                        <td class="text-right">&#8377;{% widthratio item.product_price 1 item.quantity %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% elif cart_items %}
             <table class="gk-table">
                 <thead>
                     <tr>
@@ -303,7 +327,7 @@
             {% endif %}
 
             <div class="gk-totals">
-                <div><span>Subtotal:</span><span>&#8377;{{ total }}</span></div>
+                <div><span>Subtotal:</span><span>&#8377;{{ subtotal|default:total }}</span></div>
                 <div><span>Tax (2%):</span><span>&#8377;{{ tax }}</span></div>
                 <div class="gk-grand"><span>Grand Total:</span><span>&#8377;{{ grand_total }}</span></div>
             </div>
