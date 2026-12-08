@@ -21,7 +21,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-3l-zq^a)()f9h9xxpp%l(f2yuhrvktqz8y9%j9_m&3@__*s-#t'
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-change-me-in-env')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -120,7 +120,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Asia/Kolkata'
 
 USE_I18N = True
 
@@ -155,13 +155,36 @@ MEDIA_ROOT = BASE_DIR / 'media'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
-RAZORPAY_KEY_ID = 'rzp_test_TmisbKkyXPq3nY'
-RAZORPAY_KEY_SECRET = 'qbCaNBgDiajIPIT43m5l9F6T'
+RAZORPAY_KEY_ID = os.getenv('RAZORPAY_KEY_ID', '').strip()
+RAZORPAY_KEY_SECRET = os.getenv('RAZORPAY_KEY_SECRET', '').strip()
 
 # Email Configuration
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'yr676742@gmail.com'
-EMAIL_HOST_PASSWORD = 'ijukwmynuhskcjxe'
+EMAIL_USE_SSL = False
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', 'yr676742@gmail.com').strip()
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '').replace(' ', '').strip()
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+SERVER_EMAIL = EMAIL_HOST_USER
+EMAIL_TIMEOUT = 15
+
+# Brevo Transactional Email API Configuration
+BREVO_API_KEY = os.getenv('BREVO_API_KEY', '').strip()
+BREVO_SENDER_EMAIL = os.getenv('BREVO_SENDER_EMAIL', 'yr676742@gmail.com').strip()
+BREVO_SENDER_NAME = os.getenv('BREVO_SENDER_NAME', 'GreatKart').strip()
+
+# Mailjet Email API Configuration
+MAILJET_API_KEY = os.getenv('MAILJET_API_KEY', '').strip()
+MAILJET_API_SECRET = os.getenv('MAILJET_API_SECRET', '').strip()
+MAILJET_FROM_EMAIL = os.getenv('MAILJET_FROM_EMAIL', 'yr676742@gmail.com').strip()
+
+# Resend Transactional Email & SMS API Configuration (Local + Render)
+RESEND_API_KEY = os.getenv('RESEND_API_KEY', '').strip()
+RESEND_FROM_EMAIL = os.getenv('RESEND_FROM_EMAIL', 'onboarding@resend.dev').strip()
+SMS_API_KEY = os.getenv('SMS_API_KEY', '').strip()
+
+# TextBee Android SMS Gateway Configuration
+TEXTBEE_API_KEY = os.getenv('TEXTBEE_API_KEY', '').strip()
+TEXTBEE_DEVICE_ID = os.getenv('TEXTBEE_DEVICE_ID', '').strip()
